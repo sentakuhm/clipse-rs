@@ -213,6 +213,7 @@ fn draw_main(buf: &mut Buffer, w: usize, h: usize, app: &App, theme: &Theme) {
             vec![
                 (k.choose.label.clone(), k.choose.desc.clone()),
                 (k.remove.label.clone(), k.remove.desc.clone()),
+                (k.clear_all.label.clone(), k.clear_all.desc.clone()),
             ],
             vec![
                 (k.toggle_pin.label.clone(), k.toggle_pin.desc.clone()),
@@ -252,8 +253,13 @@ fn draw_main(buf: &mut Buffer, w: usize, h: usize, app: &App, theme: &Theme) {
 }
 
 fn draw_confirmation(buf: &mut Buffer, w: usize, h: usize, app: &App, theme: &Theme) {
-    title_row(buf, w, 2, " Delete pinned item(s)? ", theme);
-    let items = [("No", "go back"), ("Yes", "delete the item(s)")];
+    let (title, yes_desc) = if app.confirm_all {
+        (" Delete all history? ", "delete everything")
+    } else {
+        (" Delete pinned item(s)? ", "delete the item(s)")
+    };
+    title_row(buf, w, 2, title, theme);
+    let items = [("No", "go back"), ("Yes", yes_desc)];
     for (i, (title, desc)) in items.iter().enumerate() {
         let base = ITEMS_START + i * 3;
         let (tf, df) = if i == app.confirm_index {

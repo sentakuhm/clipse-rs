@@ -39,7 +39,11 @@ cargo test --release    # unit tests (history serialization, utils)
 - **CLI parity**: flags, hidden `--wl-store`, positional `keep`, and help
   text follow `../clipse/cmd/root.go`. `-v` intentionally diverges: it
   prints the crate version (`CARGO_PKG_VERSION`), not Go's `1.2.1`.
-- **Keybindings**: 20 actions, defaults in `KEY_DEFAULTS` (`src/tui/mod.rs`),
+- **Keybindings**: Go's 20 actions plus one port-only addition, `clearAll`
+  (default `D`), which wipes the whole history — pinned items included,
+  behind the confirmation prompt — via `history::clear(path, "all")` (also
+  deletes stored image files). Go has no such TUI key (only the `--clear`
+  CLI flag). Defaults live in `KEY_DEFAULTS` (`src/tui/mod.rs`),
   overridable via `keyBindings` in config. All key names go through
   `Binding::from_str` — new key names must be added to `key_name_to_code`
   (known trap: `"space"` was missing there, silently parsed as `Char('s')`).

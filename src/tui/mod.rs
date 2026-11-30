@@ -153,6 +153,7 @@ pub struct Keys {
     pub more: Binding,
     pub choose: Binding,
     pub remove: Binding,
+    pub clear_all: Binding,
     pub toggle_pin: Binding,
     pub toggle_pinned: Binding,
     pub preview: Binding,
@@ -169,13 +170,16 @@ pub struct Keys {
     pub end: Binding,
 }
 
-const KEY_DEFAULTS: [(&str, &str); 20] = [
+/// Go's 20 actions plus the port-only `clearAll` (default `D`, wipes the
+/// whole history behind a confirmation prompt; Go has no such key).
+const KEY_DEFAULTS: [(&str, &str); 21] = [
     ("filter", "/"),
     ("quit", "esc"),
     ("forceQuit", "Q"),
     ("more", "?"),
     ("choose", "enter"),
     ("remove", "backspace"),
+    ("clearAll", "D"),
     ("togglePin", "p"),
     ("togglePinned", "tab"),
     ("preview", "space"),
@@ -209,6 +213,7 @@ impl Keys {
             more: get("more", "more"),
             choose: get("choose", "copy"),
             remove: get("remove", "delete"),
+            clear_all: get("clearAll", "delete all"),
             toggle_pin: get("togglePin", "pin/unpin"),
             toggle_pinned: get("togglePinned", "show pinned"),
             preview: get("preview", "preview"),
@@ -253,6 +258,9 @@ pub struct App {
 
     pub pending: Vec<Entry>,
     pub confirm_index: usize,
+    /// True when the confirmation prompt is for `clearAll` (wipe everything)
+    /// instead of deleting the `pending` items.
+    pub confirm_all: bool,
 
     pub preview_open: bool,
     pub preview_lines: Vec<String>,
@@ -290,6 +298,7 @@ impl App {
             filter_term: String::new(),
             pending: Vec::new(),
             confirm_index: 0,
+            confirm_all: false,
             preview_open: false,
             preview_lines: Vec::new(),
             preview_top: 0,
@@ -329,6 +338,7 @@ impl App {
         self.filter_query.clear();
         self.filter_term.clear();
         self.pending.clear();
+        self.confirm_all = false;
         self.preview_open = false;
         self.preview_lines.clear();
         self.preview_top = 0;
@@ -531,10 +541,36 @@ impl App {
         self.set_status(&status);
     }
 
+    /// `clearAll` key: wipe the whole history — pinned items included, so
+    /// it always goes through the confirmation prompt.
+    fn clear_all(&mut self) {
+        if self.all.is_empty() {
+            self.set_status("History is already empty");
+            return;
+        }
+        self.confirm_all = true;
+        self.confirm_index = 0;
+        self.mode = Mode::Confirmation;
+    }
+
     fn confirm_select(&mut self) {
         if self.confirm_index == 0 {
             self.pending.clear();
+            self.confirm_all = false;
             self.mode = Mode::Normal;
+            return;
+        }
+        if self.confirm_all {
+            self.confirm_all = false;
+            self.mode = Mode::Normal;
+            if let Err(e) = history::clear(&config::get().history_file, "all") {
+                crate::logger::error(&format!("failed to clear history: {e}"));
+                return;
+            }
+            self.all.clear();
+            self.cursor = 0;
+            self.reset_filter();
+            self.set_status("Cleared all history");
             return;
         }
         let pending = std::mem::take(&mut self.pending);
@@ -654,6 +690,12 @@ impl App {
                 self.full_help = false;
             }
             self.start_filtering();
+            return;
+        }
+        // Global action: works even when the current view is empty (the
+        // empty-list gate below only restricts navigation keys).
+        if k.clear_all.matches(code, mods) {
+            self.clear_all();
             return;
         }
         // With an empty list only a handful of keys work (Go parity).
@@ -797,6 +839,7 @@ impl App {
             self.confirm_select();
         } else if k.quit.matches(code, mods) {
             self.pending.clear();
+            self.confirm_all = false;
             self.mode = Mode::Normal;
         } else if k.force_quit.matches(code, mods) {
             self.exit(1);

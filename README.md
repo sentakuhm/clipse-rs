@@ -93,6 +93,8 @@ everything, including an active pause.
 - `↑`/`↓` move, `home`/`end` jump, `→`/`←` page.
 - `enter` copies the selected item (exit code 0), `esc` quits (exit code 1).
 - `⌫` deletes; deleting a pinned item asks for confirmation.
+- `D` deletes **all** history (pinned items included) after a
+  confirmation prompt; stored image files are removed too.
 - `p` pins/unpins (pinned items are shown with a yellow pin glyph and kept
   by `--clear`).
 - `tab` toggles the pinned-only view.
@@ -113,8 +115,8 @@ config, history and theme files are interchangeable:
 - `config.json` — created with Go-compatible defaults on first run.
   Notable fields: `maxHistory` (100), `pollInterval` (50),
   `maxEntryLength` (65), `deleteAfter` (0 = keep forever),
-  `enableDescription`, `enableMouse`, `keyBindings` (20 bindable actions,
-  e.g. `"preview": "space"`), `excludedApps` (source apps whose clipboard
+  `enableDescription`, `enableMouse`, `keyBindings` (21 bindable actions,
+  e.g. `"preview": "space"`, `"clearAll": "D"`), `excludedApps` (source apps whose clipboard
   content is never stored), `icons` (TUI glyphs, see below), and path
   overrides (`historyFile`, `themeFile`, `tempDir` for stored images,
   which also accept absolute paths).
@@ -169,3 +171,6 @@ which keeps a full Go process resident for its watcher.
   notifications.
 - `-v` reports this port's own version (the crate version from
   `Cargo.toml`) instead of the Go release's `1.2.1`.
+- The TUI adds a `clearAll` key (default `D`) that wipes the entire
+  history behind a confirmation prompt; the Go TUI has no such key
+  (Go clears history via the `--clear` flag).

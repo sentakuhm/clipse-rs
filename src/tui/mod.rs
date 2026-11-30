@@ -1,6 +1,7 @@
 //! The clipboard history TUI (ratatui + crossterm). Image items are listed
-//! by their `📷 <file>` title and copied back as images; the TUI does no
-//! in-terminal image rendering (no sixel/kitty).
+//! by their `<icon> <file>` title (icon from the `icons` config section)
+//! and copied back as images; the TUI does no in-terminal image rendering
+//! (no sixel/kitty).
 
 pub mod view;
 
@@ -23,10 +24,6 @@ pub const ITEMS_START: usize = 4;
 const PAGE_SIZE: usize = 3;
 const STATUS_TTL: Duration = Duration::from_millis(2000);
 const PREVIEW_PAGE: usize = 10;
-
-/// Pin marker appended to entries (Go uses a PUA glyph that most fonts
-/// cannot render; the emoji is the visible equivalent).
-pub const PIN_INDICATOR: &str = "📌";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Mode {

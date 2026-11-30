@@ -12,7 +12,7 @@ image display/sixel, no x11-clipboard, darwin, or auto-paste). Image support
 is a deliberate extension of the original text-only scope, matching the Go
 version's image capture: the watcher also runs `wl-paste --type image/png
 --watch`, PNG payloads are stored in `temp_dir` as `<byteLength>-
-<timestamp>.png` titled `📷 <fileName>`, and the TUI copies them back via
+<timestamp>.png` titled `<icon> <fileName>`, and the TUI copies them back via
 `wl-copy -t image/png`. Unlike Go, the payload is stored as-is (no
 decode/re-encode), so dedupe keys off the clipboard payload length.
 
@@ -42,7 +42,15 @@ cargo test --release    # unit tests (history serialization, utils)
   overridable via `keyBindings` in config. All key names go through
   `Binding::from_str` — new key names must be added to `key_name_to_code`
   (known trap: `"space"` was missing there, silently parsed as `Char('s')`).
-- **Pin indicator** is `📌` (Go's PUA glyph renders as missing-glyph boxes).
+- **Icons**: the `icons` config section (`pin`, `image`) sets the TUI pin
+  glyph and the image title prefix. Defaults are Nerd Font Font Awesome
+  glyphs (thumbtack `U+F08D`, image `U+F03E`) — monochrome, so the theme's
+  yellow `PinIndicatorColor` actually applies (color emoji can't be
+  re-colored by a terminal). Go hardcodes `📌`/`📷`. Values must be a single
+  whitespace-free token: the image icon is the stored title prefix, split on
+  the first space by `utils::img_identifier`. Nerd Fonts ships no Lucide set
+  and Lucide's own `lucide.ttf` has unstable codepoints, so FA is the
+  closest terminal-renderable equivalent.
 
 ## Layout
 

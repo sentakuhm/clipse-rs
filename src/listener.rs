@@ -12,9 +12,6 @@ use std::io::Read;
 
 use crate::{clipboard, config, history, logger, procs, utils};
 
-/// Go's `imgIcon` prefix for image item titles.
-const IMG_ICON: &str = "📷";
-
 /// Spawn the detached watchers (text + image/png). Kills any existing
 /// watcher/pause first.
 pub fn start() {
@@ -85,11 +82,13 @@ pub fn store_wl_data() {
 }
 
 /// Save an image payload to the temp dir and record the matching history
-/// item — Go's `SaveImage` + `renameImgFile`. The file is
-/// `<byteLength>-<timestamp>.png` and the item is titled `📷 <fileName>`,
-/// so re-copying the same image (same payload, same length) dedupes. This
-/// port stores the clipboard payload as-is rather than Go's decode-and-
-/// re-encode step, which needs no image-decode dependency.
+/// item — Go's `SaveImage` + `renameImgFile` (Go hardcodes `📷` as the
+/// icon; this port takes it from the `icons` config section). The file is
+/// `<byteLength>-<timestamp>.png` and the item is titled
+/// `<icon> <fileName>`, so re-copying the same image (same payload, same
+/// length) dedupes. This port stores the clipboard payload as-is rather
+/// than Go's decode-and-re-encode step, which needs no image-decode
+/// dependency.
 fn store_image(data: &[u8]) {
     let cfg = config::get();
     let recorded = utils::now_string();
@@ -100,7 +99,7 @@ fn store_image(data: &[u8]) {
         logger::error(&format!("failed to save image: {e}"));
         return;
     }
-    let title = format!("{IMG_ICON} {file_name}");
+    let title = format!("{} {}", cfg.icons.image, file_name);
     if let Err(e) = history::add_image(&cfg.history_file, &title, &file_path) {
         let _ = fs::remove_file(&file_path);
         logger::error(&format!("failed to store image item: {e}"));

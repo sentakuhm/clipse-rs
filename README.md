@@ -78,7 +78,8 @@ Options:
 wl-clipboard re-runs this binary as `<self> --wl-store` on every matching
 change, piping the new content to its stdin; `--wl-store` (hidden) stores
 it — text as a history item, PNG payloads as an image file in the temp dir
-(`<byteLength>-<timestamp>.png`, listed with a 📷 prefix) — skipping
+(`<byteLength>-<timestamp>.png`, listed with the image icon prefix — a
+Nerd Font glyph by default) — skipping
 sensitive data (`CLIPBOARD_STATE=sensitive`) and excluded source apps.
 Choosing an image item in the TUI copies it back via `wl-copy -t image/png`.
 
@@ -92,7 +93,8 @@ everything, including an active pause.
 - `↑`/`↓` move, `home`/`end` jump, `→`/`←` page.
 - `enter` copies the selected item (exit code 0), `esc` quits (exit code 1).
 - `⌫` deletes; deleting a pinned item asks for confirmation.
-- `p` pins/unpins (pinned items are shown with 📌 and kept by `--clear`).
+- `p` pins/unpins (pinned items are shown with a yellow pin glyph and kept
+  by `--clear`).
 - `tab` toggles the pinned-only view.
 - `/` starts a live fuzzy filter, `s` selects one item, `shift+↑`/`shift+↓`
   extend the selection, `S` clears it, `ctrl+s` copies the filter results.
@@ -113,11 +115,26 @@ config, history and theme files are interchangeable:
   `maxEntryLength` (65), `deleteAfter` (0 = keep forever),
   `enableDescription`, `enableMouse`, `keyBindings` (20 bindable actions,
   e.g. `"preview": "space"`), `excludedApps` (source apps whose clipboard
-  content is never stored), and path overrides (`historyFile`, `themeFile`,
-  `tempDir` for stored images, which also accept absolute paths).
+  content is never stored), `icons` (TUI glyphs, see below), and path
+  overrides (`historyFile`, `themeFile`, `tempDir` for stored images,
+  which also accept absolute paths).
 - `clipboard_history.json` — `{"clipboardHistory":[{value, recorded,
   filePath, pinned}]}`; `filePath` is the string `"null"` for text items.
   Writes are guarded by an advisory `flock` on `clipboard_history.lock`.
+- `icons` in `config.json` — the TUI pin glyph and the image title
+  prefix. Defaults are Nerd Font Font Awesome glyphs (thumbtack `"\uf08d"`,
+  image `"\uf03e"` — the closest terminal-renderable equivalents of
+  Lucide's pin/image icons; Nerd Fonts ships no Lucide set). They are
+  monochrome, so the pin renders in the theme's yellow
+  `PinIndicatorColor`. Any single whitespace-free character works, e.g.
+  `"pin": "📌"` to fall back to emoji:
+
+  ```json
+  "icons": {
+      "pin": "\uf08d",
+      "image": "\uf03e"
+  }
+  ```
 - `custom_theme.json` — theme colors (created from Go-compatible defaults).
 
 ## Resource usage
@@ -142,9 +159,12 @@ which keeps a full Go process resident for its watcher.
   decode-and-re-encode step (no image-decode dependency), so the file-size
   identifier keys off the clipboard payload length.
 - No in-terminal image rendering (sixel / kitty); image items are listed
-  by their `📷 <file>` title and the preview shows the file path.
-- The pinned-item indicator is 📌 (the Go build uses a private-use glyph
-  that often renders as a missing-glyph box).
+  by their `<icon> <file>` title and the preview shows the file path.
+- The pin and image icons are configurable (`icons` in `config.json`),
+  defaulting to Nerd Font glyphs in yellow/foreground color (the Go build
+  hardcodes 📌/📷; its pin is a private-use glyph that often renders as a
+  missing-glyph box). Existing history items keep whatever icon was stored
+  in their title.
 - Real-time TUI updates poll the history file's mtime instead of
   notifications.
 - Version reports `1.2.1` (parity with the Go release).

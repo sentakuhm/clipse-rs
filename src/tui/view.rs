@@ -5,7 +5,7 @@ use ratatui::style::Style;
 use ratatui::Frame;
 use unicode_width::UnicodeWidthStr;
 
-use super::{App, ITEMS_START, PIN_INDICATOR};
+use super::{App, ITEMS_START};
 use crate::config;
 use crate::theme::Theme;
 
@@ -142,7 +142,7 @@ fn draw_main(buf: &mut Buffer, w: usize, h: usize, app: &App, theme: &Theme) {
             putn(buf, 1, base, "│", 1, Style::new().fg(theme.selected_desc_border));
         }
         let pin = if entry.pinned {
-            format!(" {PIN_INDICATOR}")
+            format!(" {}", config::get().icons.pin)
         } else {
             String::new()
         };

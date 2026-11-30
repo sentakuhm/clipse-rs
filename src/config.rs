@@ -38,6 +38,16 @@ pub struct AutoPaste {
     pub buffer: i64,
 }
 
+/// Glyphs used by the TUI and the image item titles.
+#[derive(Clone, Debug)]
+pub struct Icons {
+    /// Pin marker shown next to pinned entries (colored by the theme's
+    /// `PinIndicatorColor`).
+    pub pin: String,
+    /// Prefix stored in image item titles: `<icon> <fileName>`.
+    pub image: String,
+}
+
 #[derive(Clone, Debug)]
 pub struct Config {
     pub allow_duplicates: bool,
@@ -55,6 +65,7 @@ pub struct Config {
     pub auto_paste: AutoPaste,
     pub enable_mouse: bool,
     pub enable_description: bool,
+    pub icons: Icons,
 }
 
 /// Raw on-disk shape: every field optional so that missing keys
@@ -92,6 +103,16 @@ struct RawConfig {
     enable_mouse: Option<bool>,
     #[serde(rename = "enableDescription")]
     enable_description: Option<bool>,
+    #[serde(rename = "icons")]
+    icons: Option<RawIcons>,
+}
+
+/// Raw `icons` object. The image glyph doubles as the stored title prefix
+/// (`<icon> <fileName>`), so both must stay a single whitespace-free token.
+#[derive(Deserialize, Default)]
+struct RawIcons {
+    pin: Option<String>,
+    image: Option<String>,
 }
 
 #[derive(Deserialize, Default)]
@@ -140,6 +161,30 @@ fn default_key_bindings() -> HashMap<String, String> {
     .collect()
 }
 
+/// Defaults are Nerd Font Font Awesome glyphs ("thumbtack" U+F08D and
+/// "image" U+F03E) — the closest terminal-renderable stand-ins for
+/// Lucide's pin and image icons: Nerd Fonts ships no Lucide set, and
+/// Lucide's own `lucide.ttf` codepoints are unstable between releases.
+/// Both are monochrome, so the theme's `PinIndicatorColor` (yellow by
+/// default) actually applies to the pin.
+fn default_icons() -> Icons {
+    Icons {
+        pin: "\u{f08d}".into(),
+        image: "\u{f03e}".into(),
+    }
+}
+
+/// Trim an icon override; reject empty or whitespace-containing values
+/// (whitespace would break the image title's first-space split used by
+/// `utils::img_identifier`).
+fn sanitize_icon(s: &str) -> Option<String> {
+    let t = s.trim();
+    if t.is_empty() || t.chars().any(|c| c.is_whitespace()) {
+        return None;
+    }
+    Some(t.to_string())
+}
+
 fn default_excluded_apps() -> Vec<String> {
     [
         "1Password",
@@ -181,6 +226,7 @@ fn default_config() -> Config {
         },
         enable_mouse: true,
         enable_description: true,
+        icons: default_icons(),
     }
 }
 
@@ -303,6 +349,14 @@ pub fn init() -> Result<()> {
             if let Some(v) = raw.enable_description {
                 cfg.enable_description = v;
             }
+            if let Some(ic) = raw.icons {
+                if let Some(p) = ic.pin.as_deref().and_then(sanitize_icon) {
+                    cfg.icons.pin = p;
+                }
+                if let Some(g) = ic.image.as_deref().and_then(sanitize_icon) {
+                    cfg.icons.image = g;
+                }
+            }
         }
     }
 
@@ -333,6 +387,10 @@ pub fn init() -> Result<()> {
             },
             "enableMouse": cfg.enable_mouse,
             "enableDescription": cfg.enable_description,
+            "icons": {
+                "pin": cfg.icons.pin,
+                "image": cfg.icons.image,
+            },
         });
         fs::write(&cfg_path, pretty4(value))
             .map_err(|e| anyhow!("failed to write default config: {e}"))?;
@@ -354,4 +412,20 @@ pub fn init() -> Result<()> {
         fs::create_dir_all(&cfg.temp_dir)?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::sanitize_icon;
+
+    #[test]
+    fn test_sanitize_icon() {
+        assert_eq!(sanitize_icon("\u{f08d}"), Some("\u{f08d}".to_string()));
+        assert_eq!(sanitize_icon(" 📌 "), Some("📌".to_string()));
+        assert_eq!(sanitize_icon(""), None);
+        assert_eq!(sanitize_icon("   "), None);
+        // Whitespace would break the image title's first-space split.
+        assert_eq!(sanitize_icon("a b"), None);
+        assert_eq!(sanitize_icon("a\tb"), None);
+    }
 }

@@ -36,8 +36,9 @@ cargo test --release    # unit tests (history serialization, utils)
   Text items use the string sentinel `filePath: "null"`. History entries:
   `{value, recorded, filePath, pinned}` inside `{"clipboardHistory": [...]}`.
   `history::tests::test_camel_case_serialization` guards this.
-- **CLI parity**: flags, hidden `--wl-store`, positional `keep`, version
-  `1.2.1`, and help text follow `../clipse/cmd/root.go`.
+- **CLI parity**: flags, hidden `--wl-store`, positional `keep`, and help
+  text follow `../clipse/cmd/root.go`. `-v` intentionally diverges: it
+  prints the crate version (`CARGO_PKG_VERSION`), not Go's `1.2.1`.
 - **Keybindings**: 20 actions, defaults in `KEY_DEFAULTS` (`src/tui/mod.rs`),
   overridable via `keyBindings` in config. All key names go through
   `Binding::from_str` — new key names must be added to `key_name_to_code`

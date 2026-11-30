@@ -10,7 +10,9 @@ mod utils;
 
 use clap::{ArgAction, Parser};
 
-const VERSION: &str = "1.2.1";
+/// The version printed by `-v`: the crate version from Cargo.toml, so it
+/// always matches the release (divergence from Go, which prints its own).
+const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Parser)]
 #[command(

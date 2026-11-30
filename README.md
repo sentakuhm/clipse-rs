@@ -167,4 +167,5 @@ which keeps a full Go process resident for its watcher.
   in their title.
 - Real-time TUI updates poll the history file's mtime instead of
   notifications.
-- Version reports `1.2.1` (parity with the Go release).
+- `-v` reports this port's own version (the crate version from
+  `Cargo.toml`) instead of the Go release's `1.2.1`.

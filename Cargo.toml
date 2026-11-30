@@ -1,6 +1,6 @@
 [package]
 name = "clipse"
-version = "0.1.0"
+version = "0.1.2"
 edition = "2021"
 description = "A configurable, low-memory clipboard manager with a TUI (Rust port of clipse)"
 license = "MIT"
